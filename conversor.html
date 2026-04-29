@@ -1,0 +1,118 @@
+Salve o conteudo abaixo como: conversor.html
+Abra no Chrome ou Firefox.
+
+---
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Conversor Alternativa Nerd</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0f1117;color:#f0f2f7;padding:24px}
+h2{font-size:16px;margin-bottom:4px}
+.b{color:#4A9BAF}.r{color:#E8304A}
+p{font-size:12px;color:#7a8299;margin-bottom:20px}
+#drop{border:1.5px dashed #2a2f3d;border-radius:12px;padding:48px;text-align:center;cursor:pointer;background:#1f2433}
+#drop:hover{border-color:#4A9BAF}
+#drop h3{font-size:15px;margin:12px 0 4px}
+#drop small{color:#7a8299;font-size:12px}
+#status{text-align:center;padding:24px;color:#7a8299;display:none}
+#result{display:none}
+#result img{width:100%;border-radius:10px;border:1px solid #2a2f3d;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.box{background:#1f2433;border:1px solid #2a2f3d;border-radius:8px;padding:10px;text-align:center}
+.box span{display:block;font-size:11px;color:#7a8299;margin-bottom:2px}
+.box b{font-size:14px}
+.orig{font-size:12px;color:#7a8299;margin-bottom:12px}
+.btns{display:flex;gap:8px}
+#btnDl{flex:1;padding:11px;font-size:13px;font-weight:500;background:#E8304A;color:#fff;border:none;border-radius:8px;cursor:pointer}
+#btnNv{padding:11px 16px;font-size:13px;background:none;border:1px solid #2a2f3d;color:#7a8299;border-radius:8px;cursor:pointer}
+#err{color:#E8304A;font-size:13px;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<h2><span class="b">ALTERNATIVA</span> <span class="r">NERD</span></h2>
+<p>Conversor de Imagem — WebP 1280x720px max 2MB</p>
+<div id="drop">
+  <input type="file" id="fi" accept="image/*" style="display:none">
+  <div style="font-size:40px">🖼️</div>
+  <h3>Arraste a imagem aqui</h3>
+  <small>ou clique para selecionar — JPG PNG GIF WEBP — ate 20MB</small>
+</div>
+<div id="status">Convertendo, aguarde...</div>
+<div id="result">
+  <img id="prev" src="" alt="preview">
+  <div class="grid">
+    <div class="box"><span>Formato</span><b>WebP</b></div>
+    <div class="box"><span>Dimensoes</span><b>1280x720</b></div>
+    <div class="box"><span>Tamanho</span><b id="sz"></b></div>
+  </div>
+  <div class="orig" id="orig"></div>
+  <div class="btns">
+    <button id="btnDl">Baixar WebP</button>
+    <button id="btnNv">Nova imagem</button>
+  </div>
+</div>
+<div id="err"></div>
+
+<script>
+var TW=1280,TH=720,MAX=2*1024*1024,blob=null;
+var drop=document.getElementById("drop");
+var fi=document.getElementById("fi");
+drop.onclick=function(){fi.click()};
+fi.onchange=function(e){go(e.target.files[0])};
+drop.ondrop=function(e){e.preventDefault();go(e.dataTransfer.files[0])};
+drop.ondragover=function(e){e.preventDefault()};
+document.getElementById("btnDl").onclick=function(){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="an-"+Date.now()+".webp";
+  a.click();
+};
+document.getElementById("btnNv").onclick=function(){
+  drop.style.display="block";
+  document.getElementById("result").style.display="none";
+  document.getElementById("err").textContent="";
+};
+function go(file){
+  if(!file||!file.type.startsWith("image/")){document.getElementById("err").textContent="Arquivo invalido.";return}
+  if(file.size>20*1024*1024){document.getElementById("err").textContent="Muito grande. Max 20MB.";return}
+  var oname=file.name,osize=file.size;
+  drop.style.display="none";
+  document.getElementById("status").style.display="block";
+  document.getElementById("err").textContent="";
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    var img=new Image();
+    img.onload=function(){
+      var c=document.createElement("canvas");
+      c.width=TW;c.height=TH;
+      var ctx=c.getContext("2d");
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,TW,TH);
+      var sc=Math.min(TW/img.width,TH/img.height);
+      var w=Math.floor(img.width*sc),h=Math.floor(img.height*sc);
+      ctx.drawImage(img,Math.floor((TW-w)/2),Math.floor((TH-h)/2),w,h);
+      var q=0.92;
+      (function enc(){
+        c.toBlob(function(b){
+          if(!b){document.getElementById("err").textContent="Erro ao converter.";document.getElementById("status").style.display="none";drop.style.display="block";return}
+          if(b.size>MAX&&q>0.3){q-=0.06;enc();return}
+          blob=b;
+          document.getElementById("status").style.display="none";
+          document.getElementById("prev").src=URL.createObjectURL(b);
+          document.getElementById("sz").textContent=Math.round(b.size/1024)+" KB";
+          document.getElementById("orig").textContent="Original: "+oname+" "+( osize/1024/1024).toFixed(1)+" MB";
+          document.getElementById("result").style.display="block";
+        },"image/webp",q);
+      })();
+    };
+    img.onerror=function(){document.getElementById("err").textContent="Erro ao carregar imagem.";document.getElementById("status").style.display="none";drop.style.display="block"};
+    img.src=ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+</body>
+</html>
